@@ -84,6 +84,7 @@ function App({ doc, fileName, theme, viewMode }: AppProps) {
       <Excalidraw
         onExcalidrawAPI={excalidrawRef}
         isCollaborating={false}
+        theme="dark"
         initialData={doc}
         onChange={onChange}
         viewModeEnabled={true}

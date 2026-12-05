@@ -133,7 +133,8 @@ export class ExcalidrawApiBridge {
             ...restoredState.appState,
             viewModeEnabled: message.viewMode,
             zenModeEnabled: message.viewMode,
-            theme: message.theme === "dark" ? THEME.DARK : THEME.LIGHT,
+            // always dark (softened by the patched theme filter)
+            theme: THEME.DARK,
             // openDialog: { name: 'commandPalette' }
           },
           // appState: {},

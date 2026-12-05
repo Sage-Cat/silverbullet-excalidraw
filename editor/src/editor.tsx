@@ -80,6 +80,7 @@ function App({ doc, theme, viewMode, fileName }: AppProps) {
       <Excalidraw
         onExcalidrawAPI={excalidrawRef}
         isCollaborating={false}
+        theme="dark"
         initialData={doc}
         key={fileName}
         onChange={onChange}
@@ -92,7 +93,7 @@ function App({ doc, theme, viewMode, fileName }: AppProps) {
             loadScene: true,
             saveAsImage: true,
             saveToActiveFile: false,
-            toggleTheme: true,
+            toggleTheme: false,
           },
         }}
       >

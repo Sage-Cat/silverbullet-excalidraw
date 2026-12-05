@@ -88,6 +88,7 @@ function App({ doc, fileName, theme }: AppProps) {
       <Excalidraw
         onExcalidrawAPI={excalidrawRef}
         isCollaborating={false}
+        theme="dark"
         // initialData={doc}
         onChange={onChange}
         onLibraryChange={onLibraryChange}
