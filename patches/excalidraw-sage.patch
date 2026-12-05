@@ -134,6 +134,40 @@ index 4f373c270..49616b407 100644
              <Shortcut label={t("toolBar.frame")} shortcuts={[KEYS.F]} />
              <Shortcut label={t("toolBar.laser")} shortcuts={[KEYS.K]} />
              <Shortcut label={t("toolBar.bucketfill")} shortcuts={[KEYS.B]} />
+diff --git a/packages/excalidraw/components/LayerUI.tsx b/packages/excalidraw/components/LayerUI.tsx
+index 798570e58..7a1cd60b8 100644
+--- a/packages/excalidraw/components/LayerUI.tsx
++++ b/packages/excalidraw/components/LayerUI.tsx
+@@ -46,7 +46,7 @@ import MainMenu from "./main-menu/MainMenu";
+ import { ActiveConfirmDialog } from "./ActiveConfirmDialog";
+ import { useAppProps, useEditorInterface, useStylesPanelMode } from "./App";
+ import { OverwriteConfirmDialog } from "./OverwriteConfirm/OverwriteConfirm";
+-import { sidebarRightIcon } from "./icons";
++import { LibraryIcon } from "./icons";
+ import { DefaultSidebar } from "./DefaultSidebar";
+ import { TTDDialog } from "./TTDDialog/TTDDialog";
+ import { Stats } from "./Stats";
+@@ -480,7 +480,8 @@ const LayerUI = ({
+           <DefaultMainMenu UIOptions={UIOptions} />
+           <DefaultSidebar.Trigger
+             __fallback
+-            icon={sidebarRightIcon}
++            // Sage: the library icon and label of Excalidraw 0.18
++            icon={LibraryIcon}
+             title={capitalizeString(t("toolBar.library"))}
+             onToggle={(open) => {
+               if (open) {
+@@ -496,7 +497,9 @@ const LayerUI = ({
+               }
+             }}
+             tab={DEFAULT_SIDEBAR.defaultTab}
+-          />
++          >
++            {t("toolBar.library")}
++          </DefaultSidebar.Trigger>
+         </>
+       )}
+       {/* Keep supporting surfaces available to host-supplied UI, including
 diff --git a/packages/excalidraw/components/MobileToolbar.tsx b/packages/excalidraw/components/MobileToolbar.tsx
 index 15c355958..ce6eba36d 100644
 --- a/packages/excalidraw/components/MobileToolbar.tsx
@@ -218,10 +252,10 @@ index 1f31724bc..1a8c11ab0 100644
        width: 1px;
        height: 1.5rem;
 diff --git a/packages/excalidraw/components/Toolbar.tsx b/packages/excalidraw/components/Toolbar.tsx
-index 350767282..b36f3a7ea 100644
+index 350767282..bfb7e91c5 100644
 --- a/packages/excalidraw/components/Toolbar.tsx
 +++ b/packages/excalidraw/components/Toolbar.tsx
-@@ -17,12 +17,12 @@ import {
+@@ -17,13 +17,13 @@ import {
    drawShapeToolIcon,
    EmbedIcon,
    frameToolIcon,
@@ -231,10 +265,12 @@ index 350767282..b36f3a7ea 100644
    bucketFillIcon,
    MagicIcon,
    mermaidLogoIcon,
+-  DotsIcon,
 +  stickyNoteToolIcon,
-   DotsIcon,
++  extraToolsIcon,
  } from "./icons";
  import {
+   ArrowToolButton,
 @@ -34,13 +34,13 @@ import {
    FreedrawToolButton,
    getToolShortcut,
@@ -279,7 +315,15 @@ index 350767282..b36f3a7ea 100644
            : frameToolSelected
            ? frameToolIcon
            : embeddableToolSelected
-@@ -120,18 +120,16 @@ const ExtraToolsDropdown = ({
+@@ -113,25 +113,23 @@ const ExtraToolsDropdown = ({
+           ? LassoIcon
+           : bucketFillToolSelected
+           ? bucketFillIcon
+-          : DotsIcon}
++          : extraToolsIcon}
+       </DropdownMenu.Trigger>
+       <DropdownMenu.Content
+         onClickOutside={() => setIsExtraToolsMenuOpen(false)}
          onSelect={() => setIsExtraToolsMenuOpen(false)}
          className="App-toolbar__extra-tools-dropdown"
        >
@@ -349,7 +393,7 @@ index 350767282..b36f3a7ea 100644
          <div
            className="App-toolbar__divider"
 diff --git a/packages/excalidraw/components/Tools.tsx b/packages/excalidraw/components/Tools.tsx
-index 25e60c33f..12db8a16a 100644
+index 25e60c33f..ecd8e18d6 100644
 --- a/packages/excalidraw/components/Tools.tsx
 +++ b/packages/excalidraw/components/Tools.tsx
 @@ -60,6 +60,8 @@ export type ToolConfig = {
@@ -420,6 +464,43 @@ index 25e60c33f..12db8a16a 100644
      toggle: true,
    },
    frame: {
+@@ -288,10 +290,12 @@ const createToolButton = (
+         checked={activeTool.type === type}
+         disabled={isToolButtonDisabled(app, type)}
+         title={shortcut ? `${label} — ${shortcut}` : label}
++        // Sage: the button shows the digit, as Excalidraw 0.18 did; the hand
++        // and the tools without a digit show their letter
+         keyBindingLabel={
+           hideKeyBinding || hideShortcut
+             ? undefined
+-            : getToolLetter(shortcutType) || TOOLS[shortcutType].numericKey
++            : TOOLS[shortcutType].numericKey ?? getToolLetter(shortcutType)
+         }
+         aria-label={label}
+         aria-keyshortcuts={shortcut ?? undefined}
+diff --git a/packages/excalidraw/components/icons.tsx b/packages/excalidraw/components/icons.tsx
+index a05d5b27e..158499270 100644
+--- a/packages/excalidraw/components/icons.tsx
++++ b/packages/excalidraw/components/icons.tsx
+@@ -2525,6 +2525,18 @@ export const chevronLeftIcon = createIcon(
+   tablerIconProps,
+ );
+ 
++// Sage: the extra-tools trigger icon of Excalidraw 0.18 (a triangle, a
++// circle and a square)
++export const extraToolsIcon = createIcon(
++  <g strokeWidth={1.5}>
++    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
++    <path d="M12 3l-4 7h8z" />
++    <path d="M17 17m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" />
++    <path d="M4 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" />
++  </g>,
++  tablerIconProps,
++);
++
+ export const sidebarRightIcon = createIcon(
+   <g strokeWidth="1.75">
+     <path stroke="none" d="M0 0h24v24H0z" fill="none" />
 diff --git a/packages/excalidraw/css/theme.scss b/packages/excalidraw/css/theme.scss
 index 08a88cc5c..a76d20daa 100644
 --- a/packages/excalidraw/css/theme.scss
