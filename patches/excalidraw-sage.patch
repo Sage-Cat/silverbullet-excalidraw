@@ -1,0 +1,418 @@
+diff --git a/packages/common/src/colors.ts b/packages/common/src/colors.ts
+index b0d6c7d08..0ac3a7df4 100644
+--- a/packages/common/src/colors.ts
++++ b/packages/common/src/colors.ts
+@@ -13,7 +13,8 @@ import type { Degrees } from "@excalidraw/math";
+ const DARK_MODE_COLORS_CACHE: Map<string, string> | null =
+   typeof window !== "undefined" ? new Map() : null;
+ 
+-const DARK_MODE_FILTER_INVERT_PERCENT = 93;
++// Sage: 85 (was 93) softens the dark theme: white renders dark grey, black light grey
++const DARK_MODE_FILTER_INVERT_PERCENT = 85;
+ const DARK_MODE_FILTER_HUE_ROTATE_DEGREES = 180 as Degrees;
+ 
+ function cssHueRotate(
+diff --git a/packages/common/src/constants.ts b/packages/common/src/constants.ts
+index 1708ee9f8..a9d95e72a 100644
+--- a/packages/common/src/constants.ts
++++ b/packages/common/src/constants.ts
+@@ -204,7 +204,7 @@ export const THEME = {
+   DARK: "dark",
+ } as const;
+ 
+-export const DARK_THEME_FILTER = "invert(93%) hue-rotate(180deg)";
++export const DARK_THEME_FILTER = "invert(85%) hue-rotate(180deg)";
+ 
+ export const FRAME_STYLE = {
+   strokeColor: "#bbb" as ExcalidrawElement["strokeColor"],
+@@ -622,5 +622,6 @@ export const MOBILE_ACTION_BUTTON_BG = {
+   background: "var(--mobile-action-button-bg)",
+ } as const;
+ 
+-export const DEFAULT_STROKE_STREAMLINE = 0.5;
++// Sage: 0.25 (was 0.5) keeps the end of a pen stroke under the pointer
++export const DEFAULT_STROKE_STREAMLINE = 0.25;
+ export const DEFAULT_STROKE_STREAMLINE_PRECISE = 0.2;
+diff --git a/packages/excalidraw/components/App.tsx b/packages/excalidraw/components/App.tsx
+index 2c9a8eaa5..794ad57f8 100644
+--- a/packages/excalidraw/components/App.tsx
++++ b/packages/excalidraw/components/App.tsx
+@@ -11582,6 +11582,9 @@ class App extends React.Component<AppProps, AppState> {
+     button?: number;
+     pointerType?: string;
+   }) => {
++    // Sage: the right button pans the canvas, so the canvas opens no
++    // context menu.
++    return;
+     // In non-interactive mode there is no menu, so the native one cannot be
+     // mistaken for Excalidraw's own.
+     if (!this.isInteractionEnabled()) {
+diff --git a/packages/excalidraw/components/HelpDialog.tsx b/packages/excalidraw/components/HelpDialog.tsx
+index 4f373c270..49616b407 100644
+--- a/packages/excalidraw/components/HelpDialog.tsx
++++ b/packages/excalidraw/components/HelpDialog.tsx
+@@ -146,45 +146,46 @@ export const HelpDialog = ({ onClose }: { onClose?: () => void }) => {
+             className="HelpDialog__island--tools"
+             caption={t("helpDialog.tools")}
+           >
+-            <Shortcut label={t("toolBar.hand")} shortcuts={[KEYS.H]} />
++            {/* Sage: the digits follow the toolbar order */}
+             <Shortcut
+               label={t("toolBar.selection")}
+               shortcuts={[KEYS.V, KEYS["1"]]}
+             />
+             <Shortcut
+-              label={t("toolBar.rectangle")}
+-              shortcuts={[KEYS.R, KEYS["2"]]}
+-            />
+-            <Shortcut
+-              label={t("toolBar.diamond")}
+-              shortcuts={[KEYS.D, KEYS["3"]]}
++              label={t("toolBar.freedraw")}
++              shortcuts={[KEYS.P, KEYS["2"]]}
+             />
+             <Shortcut
+-              label={t("toolBar.ellipse")}
+-              shortcuts={[KEYS.O, KEYS["4"]]}
++              label={t("toolBar.eraser")}
++              shortcuts={[KEYS.E, KEYS["3"]]}
+             />
+             <Shortcut
+               label={t("toolBar.arrow")}
+-              shortcuts={[KEYS.A, KEYS["5"]]}
++              shortcuts={[KEYS.A, KEYS["4"]]}
+             />
+             <Shortcut
+               label={t("toolBar.line")}
+-              shortcuts={[KEYS.L, KEYS["6"]]}
++              shortcuts={[KEYS.L, KEYS["5"]]}
+             />
+             <Shortcut
+-              label={t("toolBar.freedraw")}
+-              shortcuts={[KEYS.P, KEYS["7"]]}
++              label={t("toolBar.rectangle")}
++              shortcuts={[KEYS.R, KEYS["6"]]}
+             />
+             <Shortcut
+-              label={t("toolBar.text")}
+-              shortcuts={[KEYS.T, KEYS["8"]]}
++              label={t("toolBar.diamond")}
++              shortcuts={[KEYS.D, KEYS["7"]]}
++            />
++            <Shortcut
++              label={t("toolBar.ellipse")}
++              shortcuts={[KEYS.O, KEYS["8"]]}
+             />
+-            <Shortcut label={t("toolBar.stickynote")} shortcuts={[KEYS.N]} />
+             <Shortcut label={t("toolBar.image")} shortcuts={[KEYS["9"]]} />
+             <Shortcut
+-              label={t("toolBar.eraser")}
+-              shortcuts={[KEYS.E, KEYS["0"]]}
++              label={t("toolBar.text")}
++              shortcuts={[KEYS.T, KEYS["0"]]}
+             />
++            <Shortcut label={t("toolBar.hand")} shortcuts={[KEYS.H]} />
++            <Shortcut label={t("toolBar.stickynote")} shortcuts={[KEYS.N]} />
+             <Shortcut label={t("toolBar.frame")} shortcuts={[KEYS.F]} />
+             <Shortcut label={t("toolBar.laser")} shortcuts={[KEYS.K]} />
+             <Shortcut label={t("toolBar.bucketfill")} shortcuts={[KEYS.B]} />
+diff --git a/packages/excalidraw/components/MobileToolbar.tsx b/packages/excalidraw/components/MobileToolbar.tsx
+index 15c355958..ce6eba36d 100644
+--- a/packages/excalidraw/components/MobileToolbar.tsx
++++ b/packages/excalidraw/components/MobileToolbar.tsx
+@@ -14,7 +14,6 @@ import {
+   FrameToolButton,
+   FreedrawToolPopover,
+   getToolShortcut,
+-  HandToolButton,
+   ImageToolButton,
+   isToolButtonDisabled,
+   SelectionToolPopover,
+@@ -34,6 +33,7 @@ import {
+   mermaidLogoIcon,
+   MagicIcon,
+   stickyNoteToolIcon,
++  handIcon,
+ } from "./icons";
+ 
+ import "./ToolIcon.scss";
+@@ -116,6 +116,7 @@ export const MobileToolbar = ({ app, setAppState }: MobileToolbarProps) => {
+   const extraTools: readonly typeof activeTool.type[] = (
+     [
+       "text",
++      "hand",
+       "stickynote",
+       "frame",
+       "embeddable",
+@@ -138,6 +139,8 @@ export const MobileToolbar = ({ app, setAppState }: MobileToolbarProps) => {
+       ? TextIcon
+       : activeTool.type === "image"
+       ? ImageIcon
++      : activeTool.type === "hand"
++      ? handIcon
+       : activeTool.type === "frame"
+       ? frameToolIcon
+       : activeTool.type === "stickynote"
+@@ -164,8 +167,7 @@ export const MobileToolbar = ({ app, setAppState }: MobileToolbarProps) => {
+         }
+       }}
+     >
+-      {/* Hand Tool */}
+-      <HandToolButton {...toolProps} hideKeyBinding />
++      {/* Sage: the hand has no button of its own; it is in the extra tools */}
+ 
+       {/* Selection Tool */}
+       <SelectionToolPopover {...toolProps} setAppState={setAppState} />
+@@ -306,6 +308,16 @@ export const MobileToolbar = ({ app, setAppState }: MobileToolbarProps) => {
+               {t("toolBar.frame")}
+             </DropdownMenu.Item>
+           )}
++          <DropdownMenu.Item
++            onSelect={() => app.setActiveTool({ type: "hand" })}
++            icon={handIcon}
++            shortcut={KEYS.H.toLocaleUpperCase()}
++            data-testid="toolbar-hand"
++            selected={activeTool.type === "hand"}
++            disabled={isToolButtonDisabled(app, "hand")}
++          >
++            {t("toolBar.hand")}
++          </DropdownMenu.Item>
+           <DropdownMenu.Item
+             onSelect={() => app.setActiveTool({ type: "embeddable" })}
+             icon={EmbedIcon}
+diff --git a/packages/excalidraw/components/Toolbar.scss b/packages/excalidraw/components/Toolbar.scss
+index 1f31724bc..1a8c11ab0 100644
+--- a/packages/excalidraw/components/Toolbar.scss
++++ b/packages/excalidraw/components/Toolbar.scss
+@@ -15,6 +15,14 @@
+       }
+     }
+ 
++    // Sage: the tools form four groups (selection, pen, eraser; arrow to
++    // ellipse; image, text; hand), set apart by a plain gap
++    [data-testid="toolbar-arrow"],
++    [data-testid="toolbar-image"],
++    [data-testid="toolbar-hand"] {
++      margin-inline-start: 9px;
++    }
++
+     &__divider {
+       width: 1px;
+       height: 1.5rem;
+diff --git a/packages/excalidraw/components/Toolbar.tsx b/packages/excalidraw/components/Toolbar.tsx
+index 350767282..b36f3a7ea 100644
+--- a/packages/excalidraw/components/Toolbar.tsx
++++ b/packages/excalidraw/components/Toolbar.tsx
+@@ -17,12 +17,12 @@ import {
+   drawShapeToolIcon,
+   EmbedIcon,
+   frameToolIcon,
+-  ImageIcon,
+   LassoIcon,
+   laserPointerToolIcon,
+   bucketFillIcon,
+   MagicIcon,
+   mermaidLogoIcon,
++  stickyNoteToolIcon,
+   DotsIcon,
+ } from "./icons";
+ import {
+@@ -34,13 +34,13 @@ import {
+   FreedrawToolButton,
+   getToolShortcut,
+   HandToolButton,
++  ImageToolButton,
+   isToolButtonDisabled,
+   LassoToolButton,
+   LineToolButton,
+   RectangleToolButton,
+   SelectionToolButton,
+   SelectionToolPopover,
+-  StickyNoteToolButton,
+   TextToolButton,
+ } from "./Tools";
+ 
+@@ -66,7 +66,7 @@ const ExtraToolsDropdown = ({
+   const isFullStylesPanel = useStylesPanelMode() === "full";
+   const { TTDDialogTriggerTunnel } = useTunnels();
+ 
+-  const imageToolSelected = activeTool.type === "image";
++  const stickyNoteToolSelected = activeTool.type === "stickynote";
+   const frameToolSelected = activeTool.type === "frame";
+   const drawShapeToolSelected = activeTool.type === "autoshape";
+   const laserToolSelected = activeTool.type === "laser";
+@@ -82,7 +82,7 @@ const ExtraToolsDropdown = ({
+       <DropdownMenu.Trigger
+         className={clsx("App-toolbar__extra-tools-trigger", {
+           "App-toolbar__extra-tools-trigger--selected":
+-            imageToolSelected ||
++            stickyNoteToolSelected ||
+             frameToolSelected ||
+             embeddableToolSelected ||
+             (isFullStylesPanel && drawShapeToolSelected) ||
+@@ -99,8 +99,8 @@ const ExtraToolsDropdown = ({
+         }}
+         title={t("toolBar.extraTools")}
+       >
+-        {imageToolSelected
+-          ? ImageIcon
++        {stickyNoteToolSelected
++          ? stickyNoteToolIcon
+           : frameToolSelected
+           ? frameToolIcon
+           : embeddableToolSelected
+@@ -120,18 +120,16 @@ const ExtraToolsDropdown = ({
+         onSelect={() => setIsExtraToolsMenuOpen(false)}
+         className="App-toolbar__extra-tools-dropdown"
+       >
+-        {UIOptions.tools?.image !== false && (
+-          <DropdownMenu.Item
+-            onSelect={() => app.setActiveTool({ type: "image" })}
+-            icon={ImageIcon}
+-            shortcut={KEYS["9"]}
+-            data-testid="toolbar-image"
+-            selected={imageToolSelected}
+-            disabled={isToolButtonDisabled(app, "image")}
+-          >
+-            {t("toolBar.image")}
+-          </DropdownMenu.Item>
+-        )}
++        <DropdownMenu.Item
++          onSelect={() => app.setActiveTool({ type: "stickynote" })}
++          icon={stickyNoteToolIcon}
++          shortcut={getToolShortcut("stickynote")}
++          data-testid="toolbar-stickynote"
++          selected={activeTool.type === "stickynote"}
++          disabled={isToolButtonDisabled(app, "stickynote")}
++        >
++          {t("toolBar.stickynote")}
++        </DropdownMenu.Item>
+         <DropdownMenu.Item
+           onSelect={() => app.setActiveTool({ type: "frame" })}
+           icon={frameToolIcon}
+@@ -287,7 +285,8 @@ export const Toolbar = ({
+           </>
+         )}
+ 
+-        <HandToolButton {...toolProps} hideKeyBinding />
++        {/* Sage: [selection, pen, eraser] [arrow, line, rectangle, diamond,
++            ellipse] [image, text] [hand]; Toolbar.scss sets the groups apart */}
+         {isCompactStylesPanel ? (
+           <SelectionToolPopover {...toolProps} setAppState={setAppState} />
+         ) : appState.preferredSelectionTool.type === "lasso" ? (
+@@ -295,19 +294,22 @@ export const Toolbar = ({
+         ) : (
+           <SelectionToolButton {...toolProps} />
+         )}
+-        <RectangleToolButton {...toolProps} />
+-        <DiamondToolButton {...toolProps} />
+-        <EllipseToolButton {...toolProps} />
+-        <ArrowToolButton {...toolProps} />
+-        <LineToolButton {...toolProps} />
+         {isCompactStylesPanel ? (
+           <FreedrawToolPopover {...toolProps} />
+         ) : (
+           <FreedrawToolButton {...toolProps} />
+         )}
+-        <TextToolButton {...toolProps} />
+-        <StickyNoteToolButton {...toolProps} />
+         <EraserToolButton {...toolProps} />
++        <ArrowToolButton {...toolProps} />
++        <LineToolButton {...toolProps} />
++        <RectangleToolButton {...toolProps} />
++        <DiamondToolButton {...toolProps} />
++        <EllipseToolButton {...toolProps} />
++        {UIOptions.tools?.image !== false && (
++          <ImageToolButton {...toolProps} />
++        )}
++        <TextToolButton {...toolProps} />
++        <HandToolButton {...toolProps} />
+ 
+         <div
+           className="App-toolbar__divider"
+diff --git a/packages/excalidraw/components/Tools.tsx b/packages/excalidraw/components/Tools.tsx
+index 25e60c33f..12db8a16a 100644
+--- a/packages/excalidraw/components/Tools.tsx
++++ b/packages/excalidraw/components/Tools.tsx
+@@ -60,6 +60,8 @@ export type ToolConfig = {
+ const defineTools = <T extends Record<string, ToolConfig>>(tools: T) =>
+   tools as { [K in keyof T]: ToolConfig };
+ 
++// Sage: tool digits run selection, pen, eraser, arrow, line, rectangle, diamond,
++// ellipse, image, text; the hand and the tools added later have no digit.
+ /**
+  * Tool data — the single source of truth for tool buttons, keyboard
+  * shortcuts (`findShapeByKey`), and the command palette. Toolbar placement
+@@ -81,42 +83,42 @@ export const TOOLS = defineTools({
+   rectangle: {
+     icon: RectangleIcon,
+     letterKey: KEYS.R,
+-    numericKey: KEYS["2"],
++    numericKey: KEYS["6"],
+     fillable: true,
+   },
+   diamond: {
+     icon: DiamondIcon,
+     letterKey: KEYS.D,
+-    numericKey: KEYS["3"],
++    numericKey: KEYS["7"],
+     fillable: true,
+   },
+   ellipse: {
+     icon: EllipseIcon,
+     letterKey: KEYS.O,
+-    numericKey: KEYS["4"],
++    numericKey: KEYS["8"],
+     fillable: true,
+   },
+   arrow: {
+     icon: ArrowIcon,
+     letterKey: KEYS.A,
+-    numericKey: KEYS["5"],
++    numericKey: KEYS["4"],
+     fillable: true,
+   },
+   line: {
+     icon: LineIcon,
+     letterKey: KEYS.L,
+-    numericKey: KEYS["6"],
++    numericKey: KEYS["5"],
+     fillable: true,
+   },
+   freedraw: {
+     icon: FreedrawIcon,
+     letterKey: [KEYS.P, KEYS.X],
+-    numericKey: KEYS["7"],
++    numericKey: KEYS["2"],
+   },
+   text: {
+     icon: TextIcon,
+     letterKey: KEYS.T,
+-    numericKey: KEYS["8"],
++    numericKey: KEYS["0"],
+   },
+   stickynote: {
+     icon: stickyNoteToolIcon,
+@@ -129,7 +131,7 @@ export const TOOLS = defineTools({
+   eraser: {
+     icon: EraserIcon,
+     letterKey: KEYS.E,
+-    numericKey: KEYS["0"],
++    numericKey: KEYS["3"],
+     toggle: true,
+   },
+   frame: {
+diff --git a/packages/excalidraw/css/theme.scss b/packages/excalidraw/css/theme.scss
+index 08a88cc5c..a76d20daa 100644
+--- a/packages/excalidraw/css/theme.scss
++++ b/packages/excalidraw/css/theme.scss
+@@ -182,7 +182,8 @@
+   }
+ 
+   &.theme--dark {
+-    --theme-filter: invert(93%) hue-rotate(180deg);
++    // Sage: a softer inversion, so white renders dark grey and black light grey
++    --theme-filter: invert(85%) hue-rotate(180deg);
+     --button-destructive-bg-color: #5a0000;
+     --button-destructive-color: #{$color-red-3};
+ 
