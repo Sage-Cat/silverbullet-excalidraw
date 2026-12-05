@@ -13,7 +13,7 @@ index b0d6c7d08..0ac3a7df4 100644
  
  function cssHueRotate(
 diff --git a/packages/common/src/constants.ts b/packages/common/src/constants.ts
-index 1708ee9f8..a9d95e72a 100644
+index 1708ee9f8..c814e30b7 100644
 --- a/packages/common/src/constants.ts
 +++ b/packages/common/src/constants.ts
 @@ -204,7 +204,7 @@ export const THEME = {
@@ -25,18 +25,36 @@ index 1708ee9f8..a9d95e72a 100644
  
  export const FRAME_STYLE = {
    strokeColor: "#bbb" as ExcalidrawElement["strokeColor"],
-@@ -622,5 +622,6 @@ export const MOBILE_ACTION_BUTTON_BG = {
-   background: "var(--mobile-action-button-bg)",
- } as const;
+@@ -624,3 +624,6 @@ export const MOBILE_ACTION_BUTTON_BG = {
  
--export const DEFAULT_STROKE_STREAMLINE = 0.5;
-+// Sage: 0.25 (was 0.5) keeps the end of a pen stroke under the pointer
-+export const DEFAULT_STROKE_STREAMLINE = 0.25;
+ export const DEFAULT_STROKE_STREAMLINE = 0.5;
  export const DEFAULT_STROKE_STREAMLINE_PRECISE = 0.2;
++// Sage: new mouse strokes use 0.25 instead of 0.5, so the end of the stroke
++// stays under the pointer. Strokes saved without strokeOptions keep 0.5.
++export const SAGE_MOUSE_STROKE_STREAMLINE = 0.25;
 diff --git a/packages/excalidraw/components/App.tsx b/packages/excalidraw/components/App.tsx
-index 2c9a8eaa5..794ad57f8 100644
+index 2c9a8eaa5..cd439fbf4 100644
 --- a/packages/excalidraw/components/App.tsx
 +++ b/packages/excalidraw/components/App.tsx
+@@ -27,8 +27,8 @@ import {
+   KEYS,
+   APP_NAME,
+   CURSOR_TYPE,
+-  DEFAULT_STROKE_STREAMLINE,
+   DEFAULT_STROKE_STREAMLINE_PRECISE,
++  SAGE_MOUSE_STROKE_STREAMLINE,
+   DRAGGING_THRESHOLD,
+   ELEMENT_SHIFT_TRANSLATE_AMOUNT,
+   ELEMENT_TRANSLATE_AMOUNT,
+@@ -8413,7 +8413,7 @@ class App extends React.Component<AppProps, AppState> {
+         streamline:
+           event.pointerType !== "mouse"
+             ? DEFAULT_STROKE_STREAMLINE_PRECISE
+-            : DEFAULT_STROKE_STREAMLINE,
++            : SAGE_MOUSE_STROKE_STREAMLINE,
+       },
+       locked: false,
+       frameId: topLayerFrame ? topLayerFrame.id : null,
 @@ -11582,6 +11582,9 @@ class App extends React.Component<AppProps, AppState> {
      button?: number;
      pointerType?: string;
