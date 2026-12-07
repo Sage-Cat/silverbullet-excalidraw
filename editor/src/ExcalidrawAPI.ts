@@ -26,6 +26,7 @@ export class ExcalidrawApiBridge {
   private readonly excalidrawRef: RefObject<ExcalidrawImperativeAPI | null>;
   private readonly fileName: string;
   private readonly type: string;
+  private toolLockInitializedFor: ExcalidrawImperativeAPI | null = null;
 
   debouncedSave: () => void;
   constructor(excalidrawRef: RefObject<ExcalidrawImperativeAPI | null>, fileName: string, type: string) {
@@ -43,10 +44,24 @@ export class ExcalidrawApiBridge {
   }
 
   private updateApp = (restoredData: RestoredDataState): void => {
-    this.excalidraw().updateScene(restoredData);
-    this.excalidraw().addFiles(restoredData.files);
-    this.excalidraw().setViewport({
-      target: this.excalidraw().getSceneElements(),
+    const api = this.excalidraw();
+    let appState = restoredData.appState;
+    if (!appState.viewModeEnabled) {
+      const activeTool = api.getAppState().activeTool;
+      // Start editable diagrams with the toolbar's lock enabled and preserve
+      // the current tool and lock preference when reloading an open diagram.
+      appState = {
+        ...appState,
+        activeTool: this.toolLockInitializedFor === api
+          ? activeTool
+          : { ...activeTool, locked: true },
+      };
+      this.toolLockInitializedFor = api;
+    }
+    api.updateScene({ ...restoredData, appState });
+    api.addFiles(restoredData.files);
+    api.setViewport({
+      target: api.getSceneElements(),
       fit: "scale-down",
       animation: false,
     });
